@@ -1,5 +1,5 @@
 export default (api) => ({
-  name: 'log-time',
+  name: 'demo/log-time@0.1.0',
   schedule: '*/10',
   triggers: ['manual', 'interval'],
   async run() {

@@ -1,5 +1,5 @@
 export default (api) => ({
-  name: 'ping',
+  name: 'demo/ping@0.1.0',
   schedule: '*/30',
   triggers: ['manual', 'interval'],
   async run() {

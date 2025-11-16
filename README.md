@@ -15,22 +15,26 @@ Capsule Orchestrator is an SES-powered task runner that discovers "capsules" (pl
 pnpm install            # one-time dependency install
 pnpm run build          # compile TypeScript to dist/
 node dist/index.js list # list discovered capsules
-node dist/index.js run greet-user
+node dist/index.js run demo/greet-user@0.1.0
 node dist/index.js start
+node dist/index.js validate # lint capsule metadata & schedules
 ```
 
-The CLI currently offers stubbed scheduling behavior: `start` seeds interval timers for tasks that declare `schedule`, and immediately runs any capsule with a `startup` trigger. The loader already shapes the SES compartment boundary but still imports plugins directly; see `WORKPLAN.md` for the follow-up work needed to finish the compartment evaluation pipeline and richer scheduling features.
+The CLI currently offers stubbed scheduling behavior: `start` seeds interval timers for tasks that declare `schedule`, and immediately runs any capsule with a `startup` trigger. `validate` inspects the registry snapshot, verifies schedule syntax, and reports warnings/errors without executing tasks. See `WORKPLAN.md` for the follow-up work needed to finish the compartment evaluation pipeline and richer scheduling features.
 
 ## Writing Capsules
-Capsules are ES modules that export a default factory accepting the safe API and returning a task object:
+Capsules are ES modules that export a default factory accepting the safe API and returning a task object. Capsule names must follow the `namespace/name@semver` format (e.g., `demo/ping@0.1.0`) so the registry can namespace, version, and persist metadata. The safe API exposes scoped capabilities (`console`, `timers`, `randomness`, `messaging`) with per-capsule quotas applied:
 
 ```js
 export default (api) => ({
-  name: 'example-task',
+  name: 'demo/example-task@0.1.0',
   schedule: '*/10',
   triggers: ['manual', 'interval'],
   async run() {
     api.console.log('Greetings from inside the capsule!', api.version);
+    const id = api.randomness.uuid();
+    await api.delay(500);
+    api.messaging.publish('demo', { id });
   },
 });
 ```
