@@ -1,44 +1,38 @@
 # Capsule Orchestrator
 
-Local task runner / scheduler experiments in a hardened JavaScript environment. The repo is currently focused on proving out the [Endo HardenedJS / SES](https://docs.endojs.org/documents/get-started.html) workflow and wiring up the developer experience (Biome formatting/linting, Lefthook git hooks, and TypeScript build tooling).
+Capsule Orchestrator is an SES-powered task runner that discovers "capsules" (plugins) from the local `plugins/` directory, registers their tasks, and offers a CLI for listing, running, and scheduling those tasks. This repository currently ships a scaffolded runtime with clear TODOs for finishing the sandboxing and orchestration layers.
 
-## Tooling
+## Repository Layout
+- `src/index.ts` — CLI entry point (`list`, `run <name>`, `start`).
+- `src/core/` — loader, task registry, job runner, and stub scheduler.
+- `src/api/safe-api.ts` — hardened capability surface that capsules receive.
+- `plugins/` — sample capsules (`greet`, `log-time`, `ping`).
+- `WORKPLAN.md` — phased roadmap for completing the demo.
+- `src/examples/ses-basic.ts` — original SES playground script.
 
-- **TypeScript**: strict configuration targeting modern Node (`pnpm run build`, `pnpm run typecheck`)
-- **Biome**: formatting + linting (`pnpm run lint`, `pnpm run format`, `pnpm run lint:fix`)
-- **Lefthook**: pre-commit hooks run Biome on staged files, pre-push runs `lint` + `typecheck`
-- **PNPM**: package manager pinned via `packageManager` field, requires Node 20+
-
-## SES example
-
-The initial SES sandbox lives in `src/examples/ses-basic.ts`. It:
-
-1. Imports `ses` and calls `lockdown()`
-2. Evaluates code inside a new `Compartment`
-3. Shows how intrinsics behave across compartment boundaries
-4. Demonstrates passing `console` as an explicit endowment
-
-Run it end-to-end with:
-
+## Getting Started
 ```bash
-pnpm install
-pnpm run example:ses
+pnpm install            # one-time dependency install
+pnpm run build          # compile TypeScript to dist/
+node dist/index.js list # list discovered capsules
+node dist/index.js run greet-user
+node dist/index.js start
 ```
 
-The script builds TypeScript and executes the compiled file (`dist/examples/ses-basic.js`), printing instrumentation that mirrors the Endo “Getting Started” guide.
+The CLI currently offers stubbed scheduling behavior: `start` seeds interval timers for tasks that declare `schedule`, and immediately runs any capsule with a `startup` trigger. The loader already shapes the SES compartment boundary but still imports plugins directly; see `WORKPLAN.md` for the follow-up work needed to finish the compartment evaluation pipeline and richer scheduling features.
 
-## Development workflow
+## Writing Capsules
+Capsules are ES modules that export a default factory accepting the safe API and returning a task object:
 
-```bash
-# format + lint
-pnpm run lint
-pnpm run format
-
-# type-check only
-pnpm run typecheck
-
-# install/update Git hooks (runs automatically via "prepare")
-pnpm exec lefthook install
+```js
+export default (api) => ({
+  name: 'example-task',
+  schedule: '*/10',
+  triggers: ['manual', 'interval'],
+  async run() {
+    api.console.log('Greetings from inside the capsule!', api.version);
+  },
+});
 ```
 
-When contributing new examples, follow the existing structure under `src/examples/` and ensure they are referenced by dedicated `package.json` scripts so they can be exercised easily.
+Drop the file inside `plugins/`, rebuild, and run `node dist/index.js list` to verify the orchestrator can see it.

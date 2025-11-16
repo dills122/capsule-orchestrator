@@ -1,0 +1,9 @@
+export default (api) => ({
+  name: 'ping',
+  schedule: '*/30',
+  triggers: ['manual', 'interval'],
+  async run() {
+    const latency = Math.floor(api.random() * 100);
+    api.console.log(`PONG in ${latency}ms`);
+  },
+});
