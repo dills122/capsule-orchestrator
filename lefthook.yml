@@ -1,0 +1,16 @@
+pre-commit:
+  parallel: true
+  commands:
+    biome-format:
+      glob: "*.{ts,tsx,js,jsx,cjs,mjs,json,md}"
+      run: pnpm exec biome format --no-errors-on-unmatched --write {files}
+    biome-lint:
+      glob: "*.{ts,tsx,js,jsx,cjs,mjs}"
+      run: pnpm exec biome lint --no-errors-on-unmatched {files}
+
+pre-push:
+  commands:
+    lint:
+      run: pnpm run lint
+    typecheck:
+      run: pnpm run typecheck
