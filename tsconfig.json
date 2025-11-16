@@ -19,7 +19,6 @@
     "types": ["node"],
     "jsx": "react-jsx",
     "resolveJsonModule": true,
-    "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
     "noUncheckedSideEffectImports": true,
